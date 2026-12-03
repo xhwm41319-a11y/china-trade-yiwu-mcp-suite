@@ -1,0 +1,17 @@
+{
+  "name": "china-sourcing-yiwu-mcp",
+  "version": "1.0.0",
+  "description": "Unified Model Context Protocol (MCP) server exposing 6 China/Yiwu wholesale sourcing, landed freight, profit reverse-calculation, 3D FBA container packing, B2B lead enrichment, and HS tariff/rebate tools backed by Apify.",
+  "type": "module",
+  "bin": {
+    "china-sourcing-yiwu-mcp": "./src/server.js"
+  },
+  "scripts": {
+    "start": "node ./src/server.js",
+    "test": "node --test ./test/mcp.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}
