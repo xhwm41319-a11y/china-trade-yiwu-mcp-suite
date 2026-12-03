@@ -1,0 +1,56 @@
+{
+  "name": "B2B Wholesale Buyer Lead Enrichment & Outreach Prep",
+  "nodes": [
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "apifyToken", "value": "YOUR_APIFY_TOKEN" },
+            { "name": "niche1", "value": "jewelry" },
+            { "name": "niche2", "value": "earrings" },
+            { "name": "urlsJson", "value": "[\"https://yiwuyinghuo.com\"]" }
+          ]
+        }
+      },
+      "id": "node-b2b-in",
+      "name": "Target Storefront Domains",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [240, 280]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/gingery_blowtorch~b2b-wholesale-buyer-lead-enricher/run-sync-get-dataset-items?token={{$json.apifyToken}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": {{$json.urlsJson}},\n  \"targetNiches\": [\"{{$json.niche1}}\", \"{{$json.niche2}}\"],\n  \"maxPagesPerSite\": 4,\n  \"requireEmailOrWhatsapp\": true\n}",
+        "options": {}
+      },
+      "id": "node-b2b-enrich",
+      "name": "Apify: Enrich B2B Buyer Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 280]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            { "value1": "={{$json.buyerFitScore}}", "operation": "largerEqual", "value2": 45 }
+          ]
+        }
+      },
+      "id": "node-b2b-filter",
+      "name": "Filter Qualified Prospects (>=45)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [780, 280]
+    }
+  ],
+  "connections": {
+    "Target Storefront Domains": { "main": [[{ "node": "Apify: Enrich B2B Buyer Leads", "type": "main", "index": 0 }]] },
+    "Apify: Enrich B2B Buyer Leads": { "main": [[{ "node": "Filter Qualified Prospects (>=45)", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,73 @@
+{
+  "name": "Yiwu Wholesale Sourcing, Profit & HS Compliance Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "productQuery", "value": "thermos" },
+            { "name": "salesChannel", "value": "amazon_fba" },
+            { "name": "destinationCountry", "value": "United States" },
+            { "name": "apifyToken", "value": "YOUR_APIFY_TOKEN" }
+          ],
+          "number": [
+            { "name": "targetRetailPriceUsd", "value": 19.99 },
+            { "name": "orderQuantity", "value": 500 },
+            { "name": "unitWeightGrams", "value": 320 }
+          ]
+        }
+      },
+      "id": "node-input-1",
+      "name": "Set Product Idea",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/gingery_blowtorch~yiwu-sourcing-profit-calculator/run-sync-get-dataset-items?token={{$json.apifyToken}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"productQuery\": \"{{$json.productQuery}}\",\n  \"targetRetailPriceUsd\": {{$json.targetRetailPriceUsd}},\n  \"salesChannel\": \"{{$json.salesChannel}}\",\n  \"destinationCountry\": \"{{$json.destinationCountry}}\",\n  \"orderQuantity\": {{$json.orderQuantity}},\n  \"unitWeightGrams\": {{$json.unitWeightGrams}},\n  \"maxMatchedSuppliers\": 5\n}",
+        "options": {}
+      },
+      "id": "node-profit-2",
+      "name": "Apify: Yiwu Profit Reverse-Calculator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/gingery_blowtorch~china-hs-rebate-compliance-matrix/run-sync-get-dataset-items?token={{$node[\"Set Product Idea\"].json.apifyToken}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"productQuery\": \"{{$node[\"Set Product Idea\"].json.productQuery}}\",\n  \"unitFobUsd\": {{$json.yiwuWholesaleBenchmark?.priceUsd?.median || 3.5}},\n  \"maxHsMatches\": 3\n}",
+        "options": {}
+      },
+      "id": "node-hs-3",
+      "name": "Apify: China HS & Compliance Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const profit = $node['Apify: Yiwu Profit Reverse-Calculator'].json;\nconst hs = $input.first().json;\nreturn [{\n  json: {\n    verdict: profit.verdict,\n    summary: profit.agentSummary,\n    maxYiwuExWorks20PctCny: profit.reversePriceTargets?.target20PctMarginMaxYiwuCny,\n    netProfitPerUnitUsd: profit.profitScenarios?.realisticMedian?.netProfitPerUnitUsd,\n    netMarginPct: profit.profitScenarios?.realisticMedian?.netMarginPct,\n    topYiwuBooths: profit.matchedYiwuSuppliers,\n    chinaExportRebatePct: hs.chinaExportTaxRebate?.rebateRatePct,\n    usHtsMatch: hs.usLiveTariffMatches?.[0],\n    complianceChecklist: hs.regulatoryComplianceMatrix\n  }\n}];"
+      },
+      "id": "node-merge-4",
+      "name": "Build Executive Sourcing Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 220]
+    }
+  ],
+  "connections": {
+    "Set Product Idea": { "main": [[{ "node": "Apify: Yiwu Profit Reverse-Calculator", "type": "main", "index": 0 }]] },
+    "Apify: Yiwu Profit Reverse-Calculator": { "main": [[{ "node": "Apify: China HS & Compliance Check", "type": "main", "index": 0 }]] },
+    "Apify: China HS & Compliance Check": { "main": [[{ "node": "Build Executive Sourcing Report", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
